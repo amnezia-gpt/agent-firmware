@@ -68,6 +68,28 @@ type Stack struct {
 	DeviceAPI                         string
 	Client                            workloadrelease.APIClient
 	Retired                           []State
+	// Places lists the places whose services the stack runs, sorted.
+	Places []string
+}
+
+// SelectPlaces keeps the services outside places and those of the given
+// places. The release forbids dependencies across places, so every kept
+// service keeps its dependencies. Volumes stay declared and untouched.
+func SelectPlaces(stack Stack, release workloadrelease.Release, places []string) Stack {
+	selected := stack
+	selected.Specs = nil
+	for _, spec := range stack.Specs {
+		if place := release.Services[spec.Role].Place; place == "" || slices.Contains(places, place) {
+			selected.Specs = append(selected.Specs, spec)
+		}
+	}
+	selected.Places = []string{}
+	for _, place := range release.Places() {
+		if slices.Contains(places, place) {
+			selected.Places = append(selected.Places, place)
+		}
+	}
+	return selected
 }
 
 func EnrollmentID(issuer string) string {
@@ -104,6 +126,7 @@ func FromInput(input *configuration.Input) (Stack, error) {
 	id := stack.Installation
 	prefix := "af-" + id + "-"
 	stack.Generation, stack.DeviceAPI, stack.Client = input.Generation(), release.DeviceAPI, release.Client
+	stack.Places = release.Places()
 	for _, name := range release.Order() {
 		service := release.Services[name]
 		spec := Spec{

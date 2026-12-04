@@ -109,3 +109,39 @@ The API admits up to two active requests per link and bounds the body size, requ
 and aggregate crypto rate. Diagnostics report bounded service operations and
 outcomes. They never contain credentials, purpose names, record identifiers,
 paths, request bodies or returned values.
+
+## Workload places
+
+A workload release with schema 6 groups services into places. The capability
+`urn:agent-firmware:device-service:workload-places:v1` lets the link client
+relay the server's selection. The firmware attaches no meaning to a place code
+and never decides which places a device may run.
+
+`GET /v3/workload/places` returns the selection. `PUT /v3/workload/places`
+with `{"places": [...]}` stores at most 16 unique codes of the form
+`^[a-z][a-z0-9_]{0,31}$` and replies without waiting for the stack: 202 for a
+new selection, 200 when it is unchanged. Both reply with:
+
+```json
+{"selected": ["alpha", "beta"], "active": ["beta"], "state": "converging"}
+```
+
+`selected` holds the stored codes, including codes the release does not
+declare; they take effect when a release declares them. `active` holds the
+places of the last successfully applied stack. `state` is `applied`,
+`converging` or `failed`. Failures are `400 invalid_request`,
+`409 not_enrolled` and `503 state_unavailable` (retryable).
+
+The selection is stored in `enrollment/places.json`. A new enrollment starts
+with the release's `default_places`; an enrollment without a stored selection
+runs every service. Unenroll and decommission remove it with the enrollment,
+and the installer's rollback does not restore it. A new selection starts a
+convergence cycle at once. The cycle starts missing services in dependency
+order, stops and removes containers of deselected places, and keeps every
+volume. Services outside places, among them the link client, are not touched.
+
+The firmware writes `workload_places` events to the service journal: `applied`
+with `places` and `ignored` codes when a cycle converges on a new selection,
+`unchanged` with `places` for a repeated `PUT`, `rejected` with a `reason`, and
+`failed` with `places` and the cycle's error code, once per reason. Events
+contain no identifiers or request data.

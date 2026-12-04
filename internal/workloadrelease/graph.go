@@ -88,3 +88,39 @@ func (r Release) ResourceScopes() []ResourceScope {
 	}
 	return result
 }
+
+// validPlaces keeps every dependency of a running service running for any
+// selection of places: the client has no place, a service outside places
+// depends only on services outside places, and a service in a place depends
+// only on services outside places or in its own place.
+func (r Release) validPlaces() bool {
+	if r.Services[r.Client.Service].Place != "" {
+		return false
+	}
+	for _, service := range r.Services {
+		for _, dependency := range service.DependsOn {
+			if place := r.Services[dependency].Place; place != "" && place != service.Place {
+				return false
+			}
+		}
+	}
+	declared := r.Places()
+	for _, place := range r.DefaultPlaces {
+		if !slices.Contains(declared, place) {
+			return false
+		}
+	}
+	return true
+}
+
+// Places returns the sorted place codes the services declare.
+func (r Release) Places() []string {
+	var places []string
+	for _, service := range r.Services {
+		if service.Place != "" && !slices.Contains(places, service.Place) {
+			places = append(places, service.Place)
+		}
+	}
+	slices.Sort(places)
+	return places
+}

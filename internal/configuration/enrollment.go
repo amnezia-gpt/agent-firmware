@@ -14,6 +14,7 @@ import (
 	"github.com/amnezia-gpt/agent-firmware/internal/host"
 	"github.com/amnezia-gpt/agent-firmware/internal/privatefile"
 	"github.com/amnezia-gpt/agent-firmware/internal/strictjson"
+	"github.com/amnezia-gpt/agent-firmware/internal/workloadrelease"
 )
 
 const enrollmentState = host.EnrollmentRecord
@@ -33,6 +34,7 @@ type Enrollment struct {
 	AttachedUserData bool
 	Identity         IdentityCondition
 	BoundAt          time.Time
+	Places           PlaceSelection
 	raw              []byte
 	keys             *deviceidentity.Operational
 	sealedKeys       string
@@ -141,9 +143,13 @@ func loadEnrollment(root *os.Root, device *Device) (*Enrollment, error) {
 	if err != nil {
 		return nil, ErrRootSecret
 	}
+	places, err := readPlaces(dir)
+	if err != nil {
+		return nil, err
+	}
 	return &Enrollment{Profile: profile, Outcome: record.Outcome, RetryWithCode: record.RetryWithCode,
 		raw: record.Profile, keys: keys, sealedKeys: record.Keys, AttachedUserData: record.AttachedUserData,
-		Identity: record.Identity, BoundAt: record.BoundAt}, nil
+		Identity: record.Identity, BoundAt: record.BoundAt, Places: places}, nil
 }
 
 func validIdentityRecord(raw []byte, record enrollmentRecord) bool {
@@ -183,7 +189,9 @@ func (s *Session) writeEnrollment(dirName string, record enrollmentRecord) error
 	return s.store.atomic(dir, enrollmentState, data)
 }
 
-func (s *Session) createEnrollment(record enrollmentRecord) error {
+// createEnrollment publishes a new enrollment directory. A release that
+// declares places gives the new enrollment its default selection.
+func (s *Session) createEnrollment(record enrollmentRecord, release workloadrelease.Release) error {
 	// Publish the directory and its first key record together. An existing
 	// directory without its record is damaged state, never a new enrollment.
 	var nonce [16]byte
@@ -197,6 +205,21 @@ func (s *Session) createEnrollment(record enrollmentRecord) error {
 	defer s.root.RemoveAll(staged)
 	if err := s.writeEnrollment(staged, record); err != nil {
 		return err
+	}
+	if len(release.Places()) > 0 {
+		codes, ok := normalizePlaces(release.DefaultPlaces)
+		if !ok {
+			return ErrInvalid
+		}
+		dir, err := enrollmentRoot(s.root, staged)
+		if err != nil {
+			return err
+		}
+		err = s.store.atomic(dir, placesRecord, encodePlaces(codes))
+		dir.Close()
+		if err != nil {
+			return err
+		}
 	}
 	if err := s.root.Rename(staged, host.EnrollmentDir); err != nil {
 		return ErrWrite
@@ -242,7 +265,7 @@ func (s *Session) BeginEnrollment(input *Input, attachedUserData bool) error {
 	return s.createEnrollment(enrollmentRecord{
 		Version: 3, Profile: input.profileBytes, Outcome: Pending, Keys: keys, AttachedUserData: attachedUserData,
 		Identity: identity, BoundAt: now,
-	})
+	}, device.release)
 }
 
 func (s *Session) SetOutcome(issuer string, outcome Outcome, retryWithCode bool) error {

@@ -218,7 +218,7 @@ func (s *Session) checkDecommissionSubdir(name string, legacy bool) error {
 	}
 	for _, entry := range entries {
 		file := entry.Name()
-		known := file == enrollmentState || pendingRecordName.MatchString(file)
+		known := file == enrollmentState || file == placesRecord || pendingRecordName.MatchString(file)
 		if legacy {
 			known = file == "state.json" || file == "key.cred" || file == "api.lock" || legacyStateTemp.MatchString(file)
 		}

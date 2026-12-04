@@ -110,3 +110,35 @@ func TestOutputFailureStopsBeforeAnotherCycleAndRedactsUnknownErrors(t *testing.
 		t.Fatalf("error=%v calls=%d", err, calls)
 	}
 }
+
+func TestWakeStartsTheNextCycleBeforeTheInterval(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	wake := make(chan struct{}, 1)
+	cycles := make(chan int, 4)
+	calls := 0
+	done := make(chan error, 1)
+	go func() {
+		done <- RunWoken(ctx, func(context.Context) (bool, error) {
+			calls++
+			cycles <- calls
+			return false, nil
+		}, func(Event) error { return nil }, time.Hour, wake)
+	}()
+	if <-cycles != 1 {
+		t.Fatal("first cycle missing")
+	}
+	wake <- struct{}{}
+	select {
+	case n := <-cycles:
+		if n != 2 {
+			t.Fatalf("cycle %d", n)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("wake did not start a cycle")
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}

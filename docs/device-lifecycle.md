@@ -147,7 +147,9 @@ flow. If it expires, repeat only enrollment (stage 3) with a new code.
 
 - **Actor:** firmware and workload.
 - **Actions:**
-  - the firmware keeps the workloads in their specified state;
+  - the firmware keeps the workloads in their specified state; the server
+    selects which places of the release run, and the firmware runs only their
+    services beside the services outside places;
   - the workload speaks the protocols and asks the firmware to sign and
     decrypt;
   - the operational key can be replaced; the LDevID and the IDevID remain;
@@ -194,7 +196,7 @@ flow. If it expires, repeat only enrollment (stage 3) with a new code.
 
 | Device | Enrollment | User data |
 | --- | --- | --- |
-| Firmware service and installed binaries | Domain trust, operational keys and LDevID | Named volumes marked `user-data` in the manifest |
+| Firmware service and installed binaries | Domain trust, operational keys and LDevID, the place selection | Named volumes marked `user-data` in the manifest |
 | Root secret and IDevID | Workloads, network and volumes marked `enrollment` | Bound to the issuer and volume name |
 | Created by `install` | Created by `enroll` | Created when the workload stack first runs |
 | Removed by `decommission` | Removed by `unenroll` or `decommission` | Removed by an explicit `--delete-data` request |

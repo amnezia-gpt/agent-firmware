@@ -100,7 +100,7 @@ func serve(parent context.Context, store configuration.Store, stdout io.Writer) 
 		root.Close()
 	}
 	notifier := localService(hostLayout).Notifier()
-	manager := &apiManager{}
+	manager := &apiManager{places: newPlaceService(store)}
 	publishRuntime := func(status *runtimeStatus) {
 		if store.Path == defaultStateDir {
 			writeRuntimeStatus(hostLayout, status)
@@ -136,7 +136,7 @@ func serve(parent context.Context, store configuration.Store, stdout io.Writer) 
 		previousIdentity = current
 		return nil
 	}
-	return supervisor.Run(parent, func(ctx context.Context) (bool, error) {
+	return supervisor.RunWoken(parent, func(ctx context.Context) (bool, error) {
 		result, err := executeManaged(ctx, store, manager)
 		if errors.Is(err, workload.ErrEngineUnavailable) {
 			manager.stop(deviceapi.LinkTargetChanged)
@@ -192,7 +192,7 @@ func serve(parent context.Context, store configuration.Store, stdout io.Writer) 
 			}
 		}
 		return nil
-	}, supervisor.Interval)
+	}, supervisor.Interval, manager.places.wake)
 }
 
 type identityTransitionRecordFields struct {
@@ -362,12 +362,27 @@ func executeManaged(parent context.Context, store configuration.Store, manager *
 		}
 		stack, refreshed, err := manager.stack(ctx, snapshot)
 		if err != nil {
+			manager.places.failedCycle(snapshot, err, supervisor.ErrorCode(err))
 			return err
 		}
+		stack = manager.places.selectStack(snapshot, stack)
 		result, err = workload.Apply(ctx, engine, session, stack)
 		if err != nil {
+			manager.places.failedCycle(snapshot, err, supervisor.ErrorCode(err))
+			// The server can select a place whose service never becomes
+			// healthy. Keep a verified client reachable so it can relay
+			// another selection; an unverified one leaves the link as it is.
+			if target, targetErr := engine.ClientTarget(ctx, stack); targetErr == nil {
+				if linkErr := manager.ensure(parent, session, snapshot, address, target, stack.Client.Dial); linkErr != nil {
+					manager.stop(deviceapi.LinkTargetChanged)
+					if parent.Err() == nil {
+						manager.recordLink(manager.link.Unavailable(linkErr))
+					}
+				}
+			}
 			return err
 		}
+		manager.places.converged(snapshot, stack)
 		// Link readiness is independent of the workload's local convergence.
 		target, linkErr := engine.ClientTarget(ctx, stack)
 		if linkErr == nil {

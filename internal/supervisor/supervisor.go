@@ -29,6 +29,13 @@ type Event struct {
 
 // Run owns one cycle at a time and emits only bounded state transitions.
 func Run(ctx context.Context, cycle func(context.Context) (bool, error), emit func(Event) error, interval time.Duration) error {
+	return RunWoken(ctx, cycle, emit, interval, nil)
+}
+
+// RunWoken is Run with an early start: a signal on wake starts the next cycle
+// without waiting for the interval. A signal during a cycle starts another
+// cycle right after it.
+func RunWoken(ctx context.Context, cycle func(context.Context) (bool, error), emit func(Event) error, interval time.Duration, wake <-chan struct{}) error {
 	var previous Event
 	offlineDelay := 2 * time.Second
 	output := func(event Event) error {
@@ -83,6 +90,8 @@ func Run(ctx context.Context, cycle func(context.Context) (bool, error), emit fu
 			timer.Stop()
 			return output(Event{State: "stopped"})
 		case <-timer.C:
+		case <-wake:
+			timer.Stop()
 		}
 	}
 }

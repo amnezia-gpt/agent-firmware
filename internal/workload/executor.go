@@ -68,12 +68,17 @@ func specFor(stack Stack, role string) (Spec, bool) {
 	}
 	return Spec{}, false
 }
+
+// operationSpec returns the spec of a journal entry. An entry may outlive the
+// presence of its role in the stack: a place selection or a release can change
+// between an interrupted operation and its recovery. Such an entry, and every
+// retirement, is identified by its role, name and ownership labels alone.
 func operationSpec(stack Stack, entry entry) (Spec, bool) {
 	spec, present := specFor(stack, entry.SpecRole)
-	if entry.Action != "retire" {
-		return spec, present
+	if present && entry.Action != "retire" {
+		return spec, true
 	}
-	if present || !serviceName.MatchString(entry.SpecRole) {
+	if !serviceName.MatchString(entry.SpecRole) {
 		return Spec{}, false
 	}
 	return Spec{Installation: stack.Installation, Role: entry.SpecRole, Name: "af-" + stack.Installation + "-" + entry.SpecRole}, true
@@ -177,6 +182,9 @@ func Apply(parent context.Context, e Engine, j Journal, stack Stack) (Result, er
 	for _, old := range retired {
 		record := entry{SpecRole: old.Role, Name: old.Name, Action: "retire", Old: old}
 		spec, ok := operationSpec(stack, record)
+		if _, present := specFor(stack, old.Role); present {
+			ok = false
+		}
 		if !ok || seen[old.Role] || old.Name != spec.Name || old.Installation != spec.Installation || !fullID.MatchString(old.ID) {
 			return result, ErrConflict
 		}

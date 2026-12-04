@@ -88,6 +88,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		op = "unseal"
 	case "/v3/enrollment/code":
 		op = "enrollment_code"
+	case "/v3/workload/places":
+		op = "workload_places"
 	}
 	defer func() {
 		outcome := "success"

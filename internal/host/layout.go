@@ -20,6 +20,7 @@ const (
 	OperationJournal = "operation.json"
 	OperationLock    = "operation.lock"
 	RuntimeStatus    = "status.json"
+	PlacesRecord     = "places.json"
 )
 
 type Layout struct {

@@ -1,0 +1,267 @@
+{
+ "description": "Test vectors for workload manifest schema 6. 'valid' is accepted. Each rejection applies a JSON Pointer change to 'valid' ('set' replaces, 'remove' deletes). Layer 'semantic' marks rules beyond the JSON schema. The manifest has one service outside places (the device API client) and two services in place 'work'.",
+ "valid": {
+  "schema_version": 6,
+  "kind": "workload-release",
+  "release": "v1.2.3",
+  "source_revision": "0123456789abcdef0123456789abcdef01234567",
+  "device_api": "urn:agent-firmware:device-api:v3",
+  "platforms": [
+   "linux/amd64",
+   "linux/arm64"
+  ],
+  "volumes": {
+   "front-state": {
+    "retention": "enrollment"
+   },
+   "worker-home": {
+    "retention": "user-data"
+   },
+   "worker-auth": {
+    "retention": "enrollment"
+   }
+  },
+  "default_places": [
+   "work"
+  ],
+  "services": {
+   "front": {
+    "image": {
+     "repository": "registry.example/acme/front",
+     "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "user": "65532:65532",
+    "aliases": [
+     "front"
+    ],
+    "environment": {
+     "AUTH_ISSUER": {
+      "from": "issuer"
+     },
+     "TRUST_BUNDLE": {
+      "from": "trust_bundle"
+     },
+     "TRUST_SHA256": {
+      "from": "trust_bundle_sha256"
+     },
+     "API_BASE_URL": {
+      "from": "resource",
+      "scope": "example:use"
+     },
+     "STATE_DIR": {
+      "value": "/var/lib/front"
+     },
+     "EXTRA_URL": {
+      "from": "resource",
+      "scope": "example:extra",
+      "optional": true
+     }
+    },
+    "volumes": [
+     {
+      "source": "front-state",
+      "target": "/var/lib/front"
+     },
+     {
+      "source": "worker-auth",
+      "target": "/run/worker-auth"
+     }
+    ],
+    "health_start_seconds": 5,
+    "stop_grace_seconds": 15
+   },
+   "worker": {
+    "image": {
+     "repository": "registry.example/acme/worker",
+     "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "place": "work",
+    "read_only": true,
+    "aliases": [
+     "worker"
+    ],
+    "depends_on": [
+     "front",
+     "helper"
+    ],
+    "volumes": [
+     {
+      "source": "worker-home",
+      "target": "/home/worker"
+     },
+     {
+      "source": "worker-auth",
+      "target": "/run/worker-auth",
+      "read_only": true
+     }
+    ],
+    "health_start_seconds": 60,
+    "stop_grace_seconds": 20
+   },
+   "helper": {
+    "image": {
+     "repository": "registry.example/acme/helper",
+     "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "user": "65532:65532",
+    "place": "work",
+    "depends_on": [
+     "front"
+    ],
+    "health_start_seconds": 5,
+    "stop_grace_seconds": 5
+   }
+  },
+  "device_api_client": {
+   "service": "front",
+   "dial": [
+    "frontctl",
+    "dial-stdio"
+   ],
+   "enrollment_status": [
+    "frontctl",
+    "enrollment",
+    "status"
+   ],
+   "deregister": [
+    "frontctl",
+    "deregister"
+   ]
+  }
+ },
+ "reject": [
+  {
+   "reason": "places in v5",
+   "layer": "schema",
+   "set": {
+    "/schema_version": 5
+   }
+  },
+  {
+   "reason": "unsupported schema version",
+   "layer": "schema",
+   "set": {
+    "/schema_version": 7
+   }
+  },
+  {
+   "reason": "default places missing",
+   "layer": "schema",
+   "remove": "/default_places"
+  },
+  {
+   "reason": "default places null",
+   "layer": "schema",
+   "set": {
+    "/default_places": null
+   }
+  },
+  {
+   "reason": "default places not an array",
+   "layer": "schema",
+   "set": {
+    "/default_places": "work"
+   }
+  },
+  {
+   "reason": "default place repeated",
+   "layer": "schema",
+   "set": {
+    "/default_places": [
+     "work",
+     "work"
+    ]
+   }
+  },
+  {
+   "reason": "default place invalid",
+   "layer": "schema",
+   "set": {
+    "/default_places": [
+     "Work"
+    ]
+   }
+  },
+  {
+   "reason": "too many default places",
+   "layer": "schema",
+   "set": {
+    "/default_places": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e",
+     "f",
+     "g",
+     "h",
+     "work"
+    ]
+   }
+  },
+  {
+   "reason": "default place not declared",
+   "layer": "semantic",
+   "set": {
+    "/default_places": [
+     "work",
+     "other"
+    ]
+   }
+  },
+  {
+   "reason": "place null",
+   "layer": "schema",
+   "set": {
+    "/services/worker/place": null
+   }
+  },
+  {
+   "reason": "place empty",
+   "layer": "schema",
+   "set": {
+    "/services/worker/place": ""
+   }
+  },
+  {
+   "reason": "place with a hyphen",
+   "layer": "schema",
+   "set": {
+    "/services/worker/place": "wo-rk"
+   }
+  },
+  {
+   "reason": "place too long",
+   "layer": "schema",
+   "set": {
+    "/services/worker/place": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   }
+  },
+  {
+   "reason": "place not a string",
+   "layer": "schema",
+   "set": {
+    "/services/worker/place": 1
+   }
+  },
+  {
+   "reason": "client service in a place",
+   "layer": "semantic",
+   "set": {
+    "/services/front/place": "work"
+   }
+  },
+  {
+   "reason": "service outside places depends on a place",
+   "layer": "semantic",
+   "remove": "/services/worker/place"
+  },
+  {
+   "reason": "dependency across places",
+   "layer": "semantic",
+   "set": {
+    "/services/helper/place": "other"
+   }
+  }
+ ]
+}

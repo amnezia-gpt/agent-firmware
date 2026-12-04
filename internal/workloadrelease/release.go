@@ -41,6 +41,7 @@ type Release struct {
 	SourceRevision string                       `json:"source_revision"`
 	DeviceAPI      string                       `json:"device_api"`
 	Platforms      []string                     `json:"platforms"`
+	DefaultPlaces  []string                     `json:"default_places,omitempty"`
 	Volumes        map[string]VolumeDeclaration `json:"volumes"`
 	Services       map[string]Service           `json:"services"`
 	Client         APIClient                    `json:"device_api_client"`
@@ -48,6 +49,7 @@ type Release struct {
 
 type Service struct {
 	Image       Image            `json:"image"`
+	Place       string           `json:"place,omitempty"`
 	User        string           `json:"user,omitempty"`
 	ReadOnly    bool             `json:"read_only,omitempty"`
 	Aliases     []string         `json:"aliases,omitempty"`
@@ -106,6 +108,7 @@ var (
 	digestPattern     = regexp.MustCompile(`^sha256:[a-f0-9]{64}$`)
 	versionPattern    = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 	namePattern       = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+	placePattern      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
 	aliasPattern      = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 	userPattern       = regexp.MustCompile(`^[1-9][0-9]{0,9}:[1-9][0-9]{0,9}$`)
 	envPattern        = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
@@ -122,18 +125,25 @@ func Parse(reader io.Reader) (Release, error) {
 	if len(data) > MaxBytes {
 		return Release{}, ErrTooLarge
 	}
-	fields, ok := object(data, []string{
+	members, _ := strictjson.Members(data)
+	version := string(bytes.TrimSpace(members["schema_version"]))
+	schema, _ := strconv.Atoi(version)
+	required := []string{
 		"schema_version", "kind", "release", "source_revision", "device_api", "platforms", "volumes", "services", "device_api_client",
-	})
+	}
+	if schema >= 6 {
+		required = append(required, "default_places")
+	}
+	fields, ok := object(data, required)
 	var release Release
-	version := string(bytes.TrimSpace(fields["schema_version"]))
-	if !ok || (version != "4" && version != "5") || json.Unmarshal(data, &release) != nil ||
+	if !ok || (version != "4" && version != "5" && version != "6") || json.Unmarshal(data, &release) != nil ||
 		release.Kind != "workload-release" || release.DeviceAPI != DeviceAPIV3 ||
 		!versionPattern.MatchString(release.Version) || !revisionPattern.MatchString(release.SourceRevision) ||
 		len(release.Platforms) < 1 || !unique(release.Platforms, 4, validPlatform) ||
 		!validVolumes(fields["volumes"], release.Volumes) ||
-		!validServices(fields["services"], release.Services, version == "5") || !validClient(fields["device_api_client"], release.Client) ||
-		!release.validReferences() {
+		!unique(release.DefaultPlaces, 8, ValidPlace) ||
+		!validServices(fields["services"], release.Services, schema) || !validClient(fields["device_api_client"], release.Client) ||
+		!release.validReferences() || !release.validPlaces() {
 		return Release{}, ErrInvalid
 	}
 	if version == "4" {
@@ -178,23 +188,26 @@ func object(raw []byte, required []string, optional ...string) (map[string]json.
 	return fields, true
 }
 
-func validServices(data []byte, services map[string]Service, supportsOptionalResources bool) bool {
+func validServices(data []byte, services map[string]Service, schema int) bool {
 	fields, ok := strictjson.Members(data)
 	if !ok || len(fields) < 1 || len(fields) > MaxServices {
 		return false
 	}
 	for name, raw := range fields {
-		if !namePattern.MatchString(name) || !validService(raw, services[name], supportsOptionalResources) {
+		if !namePattern.MatchString(name) || !validService(raw, services[name], schema) {
 			return false
 		}
 	}
 	return true
 }
 
-func validService(raw []byte, service Service, supportsOptionalResources bool) bool {
-	fields, ok := object(raw, []string{"image", "health_start_seconds", "stop_grace_seconds"},
-		"user", "read_only", "aliases", "depends_on", "environment", "volumes")
-	if !ok || service.HealthStart < 1 || service.HealthStart > 600 || service.StopGrace < 1 || service.StopGrace > 120 {
+func validService(raw []byte, service Service, schema int) bool {
+	optional := []string{"user", "read_only", "aliases", "depends_on", "environment", "volumes"}
+	if schema >= 6 {
+		optional = append(optional, "place")
+	}
+	fields, ok := object(raw, []string{"image", "health_start_seconds", "stop_grace_seconds"}, optional...)
+	if !ok || fields["place"] != nil && !ValidPlace(service.Place) || service.HealthStart < 1 || service.HealthStart > 600 || service.StopGrace < 1 || service.StopGrace > 120 {
 		return false
 	}
 	if _, ok := object(fields["image"], []string{"repository", "digest"}); !ok ||
@@ -206,7 +219,7 @@ func validService(raw []byte, service Service, supportsOptionalResources bool) b
 		!unique(service.Aliases, 4, aliasPattern.MatchString) || !unique(service.DependsOn, 7, namePattern.MatchString) {
 		return false
 	}
-	if fields["environment"] != nil && !validEnvironment(fields["environment"], service.Environment, supportsOptionalResources) {
+	if fields["environment"] != nil && !validEnvironment(fields["environment"], service.Environment, schema >= 5) {
 		return false
 	}
 	var volumes []json.RawMessage
@@ -303,6 +316,10 @@ func ValidUser(user string) bool {
 }
 
 func ValidScope(scope string) bool { return scopePattern.MatchString(scope) }
+
+// ValidPlace reports whether code has the form of a place code. The firmware
+// attaches no meaning to a code; the release and the server choose them.
+func ValidPlace(code string) bool { return placePattern.MatchString(code) }
 
 func (r Release) CheckPlatform(platform string) error {
 	if !slices.Contains(r.Platforms, platform) {

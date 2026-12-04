@@ -54,6 +54,8 @@ type apiManager struct {
 	refreshGeneration string
 	refreshProfile    []byte
 	refreshErr        error
+	places            *placeService
+	reportedPlaceDrop uint64
 }
 
 func (m *apiManager) ensure(parent context.Context, session *configuration.Session, snapshot configuration.Snapshot,
@@ -85,6 +87,9 @@ func (m *apiManager) ensure(parent context.Context, session *configuration.Sessi
 	ctx, cancel := context.WithCancelCause(parent)
 	m.vault, m.codes = vault, codes
 	m.handler = deviceapi.NewHandler(vault, snapshot.Identity(), codes)
+	if m.places != nil {
+		m.handler.WithPlaces(m.places)
+	}
 	m.target, m.address, m.command = target, address, slices.Clone(command)
 	m.cancel, m.done = cancel, make(chan struct{})
 	m.initLinkQueue()
@@ -148,6 +153,7 @@ func (m *apiManager) currentLink() deviceapi.LinkEvent {
 
 func (m *apiManager) drain(out io.Writer) {
 	m.drainLink(out)
+	m.drainPlaces(out)
 	if m.handler == nil {
 		return
 	}
@@ -158,6 +164,24 @@ func (m *apiManager) drain(out io.Writer) {
 		default:
 			return
 		}
+	}
+}
+
+func (m *apiManager) drainPlaces(out io.Writer) {
+	if m.places == nil {
+		return
+	}
+	for range len(m.places.events) {
+		if !writeServiceRecord(out, <-m.places.events) {
+			m.places.dropped.Add(1)
+		}
+	}
+	drops := m.places.dropped.Load()
+	if drops != m.reportedPlaceDrop && writeServiceRecord(out, struct {
+		Event        string `json:"event"`
+		DroppedCount uint64 `json:"dropped_count"`
+	}{"workload_places_events_dropped", drops}) {
+		m.reportedPlaceDrop = drops
 	}
 }
 

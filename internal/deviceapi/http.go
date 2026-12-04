@@ -27,6 +27,7 @@ type Handler struct {
 	vault       *Vault
 	identity    *deviceidentity.Access
 	enrollment  *CodeStore
+	places      Places
 	unary       chan struct{}
 	mu          sync.Mutex
 	tokens      float64
@@ -95,6 +96,15 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "DELETE" {
 			method = "DELETE"
 		}
+	case "/v3/workload/places":
+		if h.places == nil {
+			failure(w, 404, "not_found", false)
+			return
+		}
+		allow, method = "GET, PUT", "GET"
+		if r.Method == "PUT" {
+			method = "PUT"
+		}
 	default:
 		failure(w, 404, "not_found", false)
 		return
@@ -128,7 +138,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		failure(w, 400, "invalid_request", false)
 		return
 	}
-	if method != "POST" {
+	if method != "POST" && method != "PUT" {
 		if r.ContentLength != 0 || len(r.TransferEncoding) != 0 {
 			failure(w, 400, "invalid_request", false)
 			return
@@ -136,6 +146,8 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/v3/capabilities":
 			h.capabilities(w)
+		case r.URL.Path == "/v3/workload/places":
+			h.getPlaces(w)
 		case r.URL.Path == "/v3/identity":
 			if !h.cryptoAllowed() {
 				failure(w, 429, "resource_exhausted", true)
@@ -189,6 +201,10 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		} else {
 			failure(w, 400, "invalid_request", false)
 		}
+		return
+	}
+	if method == "PUT" {
+		h.putPlaces(w, b)
 		return
 	}
 	if r.URL.Path == "/v3/keys/signing/sign" || r.URL.Path == "/v3/keys/encryption/derive" {
@@ -247,6 +263,9 @@ func (h *Handler) capabilities(w http.ResponseWriter) {
 	capabilities := []string{SealCapability, identityCapability, signingCapability, deriveCapability}
 	if h.enrollment != nil {
 		capabilities = append(capabilities, EnrollmentCapability)
+	}
+	if h.places != nil {
+		capabilities = append(capabilities, PlacesCapability)
 	}
 	reply(w, 200, map[string]any{
 		"protocol":              Protocol,

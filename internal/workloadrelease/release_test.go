@@ -14,6 +14,7 @@ func TestAcceptedManifestVectors(t *testing.T) {
 	for _, set := range []struct{ name, path string }{
 		{"v4", "../../.agents/plans/SELF-24/workload-release-v4.vectors.json"},
 		{"v5", "../../.agents/plans/SELF-37/workload-release-v5.vectors.json"},
+		{"v6", "../../.agents/plans/SELF-38/workload-release-v6.vectors.json"},
 	} {
 		t.Run(set.name, func(t *testing.T) { testManifestVectors(t, set.path) })
 	}
