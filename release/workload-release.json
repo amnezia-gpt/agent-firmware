@@ -1,8 +1,8 @@
 {
-  "schema_version": 5,
+  "schema_version": 6,
   "kind": "workload-release",
-  "release": "v0.11.0",
-  "source_revision": "08015c63aad99d0baa93c89d9877749444f76861",
+  "release": "v0.12.0",
+  "source_revision": "a32a53b71b46078c21d15950815222aa1a858a01",
   "device_api": "urn:agent-firmware:device-api:v3",
   "platforms": [
     "linux/amd64",
@@ -34,6 +34,9 @@
       "retention": "user-data"
     }
   },
+  "default_places": [
+    "thread_storage"
+  ],
   "services": {
     "amgpt-device-gateway": {
       "user": "65532:65532",
@@ -78,6 +81,9 @@
         },
         "AMGPT_CODEX_STORAGE_APP_AUTH_DIR": {
           "value": "/run/amgpt-codex-storage"
+        },
+        "AMGPT_ROUTER_PLACES": {
+          "value": "codex_agent"
         }
       },
       "volumes": [
@@ -102,7 +108,7 @@
       "stop_grace_seconds": 15,
       "image": {
         "repository": "docker.io/amneziavpn/agent-workload-amgpt-auth-proxy",
-        "digest": "sha256:7bdd919354c0a8c5a3e08e8a934598e45e21d966bb4404b26e885dafacc0f89c"
+        "digest": "sha256:56705350845fcbcadc0bb7b529bdec6724e8e5bc941917b3eb00db9c7cbebf81"
       }
     },
     "workload": {
@@ -130,9 +136,10 @@
       ],
       "health_start_seconds": 60,
       "stop_grace_seconds": 20,
+      "place": "codex_agent",
       "image": {
         "repository": "docker.io/amneziavpn/agent-workload-openclaw-codex",
-        "digest": "sha256:61403684cf705f80fa7747c691cb686e59f5a3201257b0b7a8491e73b36aeddd"
+        "digest": "sha256:adce8855d36cfd285818c08dba8e766ef0ae3ebb09a4bac1709804f3e174d086"
       }
     },
     "codex-storage": {
@@ -160,9 +167,10 @@
       ],
       "health_start_seconds": 60,
       "stop_grace_seconds": 20,
+      "place": "thread_storage",
       "image": {
         "repository": "docker.io/amneziavpn/agent-workload-openclaw-codex",
-        "digest": "sha256:61403684cf705f80fa7747c691cb686e59f5a3201257b0b7a8491e73b36aeddd"
+        "digest": "sha256:adce8855d36cfd285818c08dba8e766ef0ae3ebb09a4bac1709804f3e174d086"
       }
     }
   },

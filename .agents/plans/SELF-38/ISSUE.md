@@ -3,7 +3,7 @@
 ## Metadata
 
 - Type: Feature / manifest, Device API, configuration
-- Status: Validating (implemented and unit-tested; live host check pending a v6 workload release)
+- Status: Validating (implemented and unit-tested; live host check pending; workload v0.12.0 with schema 6 pinned)
 - Size / risk: Medium / medium (the server can now change which containers run)
 - Builds on: [SELF-21](../SELF-21/DESIGN.md), [SELF-24](../SELF-24/DESIGN.md),
   [SELF-37](../SELF-37/ISSUE.md) (manifest v5)
@@ -39,8 +39,7 @@ An empty selection is a normal state: only services outside places run.
 In scope: manifest schema 6, the selection record, `GET`/`PUT /v3/workload/places`, convergence,
 `workload_places` diagnostics, documentation, schema and vectors for the workloads generator.
 
-Out of scope: deciding which places a device may run (the server decides), gateway behaviour, pinning a v6 workload
-release (separate release step after agent-workloads#78 ships).
+Out of scope: deciding which places a device may run (the server decides), gateway behaviour.
 
 ## Acceptance
 
@@ -60,8 +59,8 @@ release (separate release step after agent-workloads#78 ships).
 
 ## Next Action
 
-Hand the v6 schema and vectors to agent-workloads#78. Release this firmware before a workload
-release with schema 6 is pinned. Then run the live check on a disposable host.
+Workload release v0.12.0 (schema 6) is pinned for firmware v0.11.1. Run the live check on a
+disposable host: select, deselect, restart.
 
 ## Evidence
 
@@ -86,3 +85,7 @@ Local, macOS arm64, 2026-12-04: `go test ./...`, `go vet ./...`, `CGO_ENABLED=0 
 Not proven: Docker convergence with real containers, the link after a failed cycle (needs a
 real engine), restart and update on a host, installer rollback keeping the file (by
 construction: the installer backs up only `profile.json`).
+
+Pin, 2026-12-04: the published workload v0.12.0 manifest (schema 6) passes `validate-release`
+and the `WORKLOAD_PUBLISHED_MANIFEST` byte comparison in `scripts/build-release.sh`; its place
+code pattern matches this repository's.

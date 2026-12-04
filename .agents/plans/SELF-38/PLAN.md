@@ -24,7 +24,8 @@
 6. [x] Documentation: `docs/device-api.md`, lifecycle notes, release README if it names schema
    versions.
 7. [x] `go test ./...`, `go vet ./...`, `CGO_ENABLED=0 go build ./...`, `git diff --check`.
-8. [ ] Live check on a disposable host with a v6 manifest (after agent-workloads#78).
+8. [x] Pin workload v0.12.0 (schema 6).
+9. [ ] Live check on a disposable host with the pinned v6 release.
 
 ## Design changes during implementation
 
@@ -36,4 +37,4 @@
 
 ## Validation
 
-See [ISSUE.md](ISSUE.md#evidence). Remaining: task 8.
+See [ISSUE.md](ISSUE.md#evidence). Remaining: task 9.
