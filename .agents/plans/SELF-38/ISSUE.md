@@ -59,7 +59,7 @@ Out of scope: deciding which places a device may run (the server decides), gatew
 
 ## Next Action
 
-Workload release v0.13.0 (schema 6) is pinned for firmware v0.11.2. Run the live check on a
+Workload release v0.14.0 (schema 6) is pinned for firmware v0.12.0. Run the live check on a
 disposable host: select, deselect, restart.
 
 ## Evidence

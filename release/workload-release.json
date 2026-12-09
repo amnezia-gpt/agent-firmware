@@ -1,36 +1,36 @@
 {
   "schema_version": 6,
   "kind": "workload-release",
-  "release": "v0.13.0",
-  "source_revision": "891a746aaf54370d041131e92ca18d6fa85b01f8",
+  "release": "v0.14.0",
+  "source_revision": "582cf5541e4b92c047ffba871ae82e9987acb4ac",
   "device_api": "urn:agent-firmware:device-api:v3",
   "platforms": [
     "linux/amd64",
     "linux/arm64"
   ],
   "volumes": {
-    "amgpt-device-gateway-state": {
+    "device-gateway-state": {
       "retention": "enrollment"
     },
-    "codex-app-home": {
+    "agent-app-home": {
       "retention": "user-data"
     },
-    "codex-workspace": {
+    "agent-workspace": {
       "retention": "user-data"
     },
-    "codex-app-auth": {
+    "agent-app-auth": {
       "retention": "enrollment"
     },
-    "codex-storage-home": {
+    "agent-storage-home": {
       "retention": "user-data"
     },
-    "codex-storage-workspace": {
+    "agent-storage-workspace": {
       "retention": "user-data"
     },
-    "codex-storage-auth": {
+    "agent-storage-auth": {
       "retention": "enrollment"
     },
-    "amgpt-device-gateway-user-data": {
+    "device-gateway-user-data": {
       "retention": "user-data"
     }
   },
@@ -88,19 +88,19 @@
       },
       "volumes": [
         {
-          "source": "amgpt-device-gateway-state",
+          "source": "device-gateway-state",
           "target": "/var/lib/amgpt-device-gateway"
         },
         {
-          "source": "amgpt-device-gateway-user-data",
+          "source": "device-gateway-user-data",
           "target": "/var/lib/amgpt-device-gateway-user-data"
         },
         {
-          "source": "codex-app-auth",
+          "source": "agent-app-auth",
           "target": "/run/amgpt-codex"
         },
         {
-          "source": "codex-storage-auth",
+          "source": "agent-storage-auth",
           "target": "/run/amgpt-codex-storage"
         }
       ],
@@ -108,7 +108,7 @@
       "stop_grace_seconds": 15,
       "image": {
         "repository": "docker.io/amneziavpn/agent-workload-amgpt-auth-proxy",
-        "digest": "sha256:db774930c5dcde72c2417e5539a7cb62aea396910bd98a590a4e31bab70050a3"
+        "digest": "sha256:04894a0f9c7e0d7f8f8e292d97a4612576bb6a0221f8fc99400538c7f74ad2a4"
       }
     },
     "workload": {
@@ -121,15 +121,15 @@
       ],
       "volumes": [
         {
-          "source": "codex-app-home",
+          "source": "agent-app-home",
           "target": "/home/codex/.codex"
         },
         {
-          "source": "codex-workspace",
-          "target": "/codex-workspace"
+          "source": "agent-workspace",
+          "target": "/agent-workspace"
         },
         {
-          "source": "codex-app-auth",
+          "source": "agent-app-auth",
           "target": "/run/amgpt-codex",
           "read_only": true
         }
@@ -139,7 +139,7 @@
       "place": "codex_agent",
       "image": {
         "repository": "docker.io/amneziavpn/agent-workload-openclaw-codex",
-        "digest": "sha256:8f00bf01a8d6dbf13364c42022d0fe204f7e1978ba7fc52da4a08fac9e6098da"
+        "digest": "sha256:0445576588dd9381f5c7e91c0f24ab14867b2b6a58ba95913c9237006b789ade"
       }
     },
     "codex-storage": {
@@ -152,15 +152,15 @@
       ],
       "volumes": [
         {
-          "source": "codex-storage-home",
+          "source": "agent-storage-home",
           "target": "/home/codex/.codex"
         },
         {
-          "source": "codex-storage-workspace",
-          "target": "/codex-workspace"
+          "source": "agent-storage-workspace",
+          "target": "/agent-workspace"
         },
         {
-          "source": "codex-storage-auth",
+          "source": "agent-storage-auth",
           "target": "/run/amgpt-codex",
           "read_only": true
         }
@@ -170,7 +170,7 @@
       "place": "thread_storage",
       "image": {
         "repository": "docker.io/amneziavpn/agent-workload-openclaw-codex",
-        "digest": "sha256:8f00bf01a8d6dbf13364c42022d0fe204f7e1978ba7fc52da4a08fac9e6098da"
+        "digest": "sha256:0445576588dd9381f5c7e91c0f24ab14867b2b6a58ba95913c9237006b789ade"
       }
     }
   },
