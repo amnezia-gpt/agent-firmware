@@ -3,7 +3,7 @@
 ## Metadata
 
 - Type: Bug / enroll command output
-- Status: Validating (fixed and unit-tested; not yet in a release)
+- Status: Validating (fixed and unit-tested; released in firmware v0.12.3)
 - Size / risk: Small / low (output only)
 - Builds on: [SELF-30](../SELF-30/DESIGN.md), [SELF-32](../SELF-32/ISSUE.md)
 
@@ -35,4 +35,4 @@ Local, macOS arm64, 2026-12-18: the renewal cases in
 `go test ./...`, `go vet ./...`, `CGO_ENABLED=0 go build ./...`,
 `git diff --check` and `gofmt -l .` pass.
 
-Not proven: the output on a host; it ships with the next firmware release.
+Not proven: the output on a host with firmware v0.12.3.
