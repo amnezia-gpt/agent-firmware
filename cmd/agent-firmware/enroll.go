@@ -274,7 +274,7 @@ func enrollDevice(ctx context.Context, store configuration.Store, layout host.La
 		switch observed.Enrollment.Identity.Reason {
 		case configuration.IdentityConfirmed:
 			progress("The domain confirmed the enrollment")
-			return enrollmentResult{"enrolled", mode, enrollmentDataResult(observed.Enrollment.AttachedUserData)}, nil
+			return enrollmentResult{"enrolled", mode, enrollmentDataResult(mode, observed.Enrollment.AttachedUserData)}, nil
 		case configuration.IdentityRefused:
 			return reply, errEnrollmentFailed
 		}
@@ -354,7 +354,13 @@ var probeExistingEnrollment = func(ctx context.Context, session *configuration.S
 	return command.Run(ctx, engine, target, stack.Client.EnrollmentStatus)
 }
 
-func enrollmentDataResult(attached bool) string {
+// enrollmentDataResult describes what this command did with the user-data
+// volumes. A renewal keeps the binding's volumes without checking them; the
+// binding's own attached flag describes its first enrollment, not this run.
+func enrollmentDataResult(mode string, attached bool) string {
+	if mode == "renewed" {
+		return "kept"
+	}
 	if attached {
 		return "attached"
 	}

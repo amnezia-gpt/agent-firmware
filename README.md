@@ -232,7 +232,9 @@ issuer. An existing enrollment refuses a different issuer.
 If `status` reports `identity_lost`, run the new installation command from the
 device's page in your account. Enrollment for the same domain uses the fresh
 code with the existing binding, keys, containers and volumes. The result
-includes `enrollment: "renewed"`, or `"created"` for a new binding. On a working
+includes `enrollment: "renewed"` and `user_data: "kept"`, or
+`enrollment: "created"` for a new binding with `user_data: "created"` or
+`"attached"`. On a working
 device, the combined command completes the install or update before enrollment
 returns `already_enrolled` with exit status 1. When the workload's state is
 unavailable, the command returns `workload_unavailable`. The code stays unused

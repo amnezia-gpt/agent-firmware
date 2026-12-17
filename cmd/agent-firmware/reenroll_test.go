@@ -257,7 +257,7 @@ func TestEnrollUsesFreshProbeAndPreservesExistingDevice(t *testing.T) {
 				}
 				result := <-done
 				received = true
-				if result.err != nil || result.result != (enrollmentResult{"enrolled", "renewed", "attached"}) || codes.Held() {
+				if result.err != nil || result.result != (enrollmentResult{"enrolled", "renewed", "kept"}) || codes.Held() {
 					t.Fatalf("renewal result: %+v", result)
 				}
 			}
@@ -349,7 +349,7 @@ func TestEnrollWaitsForGatewayAfterRestart(t *testing.T) {
 					t.Fatalf("result=%+v err=%v wait=%v probes=%d notices=%d", result, err, time.Since(started), probes, notices)
 				}
 				if tc.want == nil {
-					if result != (enrollmentResult{"enrolled", "renewed", "attached"}) || writes != 1 {
+					if result != (enrollmentResult{"enrolled", "renewed", "kept"}) || writes != 1 {
 						t.Fatalf("renewal result=%+v writes=%d", result, writes)
 					}
 				} else if writes != 0 {
