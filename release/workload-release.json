@@ -1,8 +1,8 @@
 {
   "schema_version": 6,
   "kind": "workload-release",
-  "release": "v0.15.0",
-  "source_revision": "82a5940b9466d41051412487d521467902e89ef9",
+  "release": "v0.15.1",
+  "source_revision": "1e808ca7cc7f395e158a21a02229a39e6ddbb276",
   "device_api": "urn:agent-firmware:device-api:v3",
   "platforms": [
     "linux/amd64",
@@ -108,7 +108,7 @@
       "stop_grace_seconds": 15,
       "image": {
         "repository": "docker.io/amneziavpn/agent-workload-amgpt-auth-proxy",
-        "digest": "sha256:8e7e0920a398e7b0aaf930cb8ad09d4eacfc119e9d68c75b037a7e860e1c54c2"
+        "digest": "sha256:6a71360e980a77d5ca68dc83222b154453437ca009502b20c83118a5d0b45fe2"
       }
     },
     "workload": {
@@ -139,7 +139,7 @@
       "place": "codex_agent",
       "image": {
         "repository": "docker.io/amneziavpn/agent-workload-openclaw-codex",
-        "digest": "sha256:d3c05b4da7f9362eb5ed6cbf9060c393e2d5b2d5c7e4562ffc603c3e013db2a5"
+        "digest": "sha256:b27f5a8a4680d5f69f87aba04784d1b2081b9027dc8dca520002d0383f612adf"
       }
     },
     "codex-storage": {
@@ -170,7 +170,7 @@
       "place": "thread_storage",
       "image": {
         "repository": "docker.io/amneziavpn/agent-workload-openclaw-codex",
-        "digest": "sha256:d3c05b4da7f9362eb5ed6cbf9060c393e2d5b2d5c7e4562ffc603c3e013db2a5"
+        "digest": "sha256:b27f5a8a4680d5f69f87aba04784d1b2081b9027dc8dca520002d0383f612adf"
       }
     }
   },
