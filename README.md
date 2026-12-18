@@ -163,6 +163,21 @@ printf '%s' '<one-time code>' |
 If Linux returns `root_required` in a non-interactive session, run the command
 from a terminal where `sudo` can prompt, or run the same command as root.
 
+Before it changes the host, the installer checks Docker and downloads the
+workload images. A failure names its cause:
+
+| Code | Cause |
+| --- | --- |
+| `engine_unavailable` | The Docker engine does not answer on its socket. |
+| `unsupported_docker_prerequisites` | Rootless Docker, or an engine for another OS or architecture. |
+| `workload_image_pull_failed` | The engine could not download an image: registry unreachable, DNS, proxy or rate limit. |
+| `workload_image_pull_timeout` | One image did not finish downloading within three minutes. |
+| `engine_timeout`, `engine_failed` | Another Docker call timed out or failed. |
+
+Images that finished downloading stay in the engine, so repeating the same
+command continues from there. `sudo docker pull <image>` with an image of the
+pinned `workload-release.json` shows the engine's own message.
+
 On Apple Silicon, use macOS 15 or later and run Docker Desktop in your GUI login
 session. Select its Docker context before installing. The installer exposes
 `agent-firmware` at `~/.local/bin/agent-firmware`. If needed, it adds

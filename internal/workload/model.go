@@ -35,6 +35,8 @@ const (
 	ErrVolumeUnclassified Error = "volume_retention_missing"
 	ErrVolumeClass        Error = "volume_retention_conflict"
 	ErrUserVolumeMissing  Error = "held_user_data_not_declared"
+	ErrImagePull          Error = "workload_image_pull_failed"
+	ErrImagePullTimeout   Error = "workload_image_pull_timeout"
 )
 
 const ErrEnginePrerequisites Error = "unsupported_docker_prerequisites"

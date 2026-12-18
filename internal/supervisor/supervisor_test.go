@@ -3,6 +3,7 @@ package supervisor
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"testing"
 	"testing/synctest"
@@ -140,5 +141,13 @@ func TestWakeStartsTheNextCycleBeforeTheInterval(t *testing.T) {
 	cancel()
 	if err := <-done; err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestErrorCodeNamesImagePullFailures(t *testing.T) {
+	for _, err := range []error{workload.ErrImagePull, workload.ErrImagePullTimeout} {
+		if got := ErrorCode(fmt.Errorf("prepare: %w", err)); got != err.Error() {
+			t.Fatalf("ErrorCode(%v) = %q", err, got)
+		}
 	}
 }

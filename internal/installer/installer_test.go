@@ -11,6 +11,7 @@ import (
 
 	hostplatform "github.com/amnezia-gpt/agent-firmware/internal/host"
 	"github.com/amnezia-gpt/agent-firmware/internal/service"
+	"github.com/amnezia-gpt/agent-firmware/internal/workload"
 )
 
 // host is a private tree standing in for the system paths, with recording fakes.
@@ -24,6 +25,7 @@ type host struct {
 	fail               map[string]bool
 	writeEngineAddress bool
 	onStart            func()
+	preflight          error
 }
 
 func newHost(t *testing.T) *host {
@@ -99,8 +101,14 @@ func (h *host) Fragment(context.Context) (string, error) {
 	}
 	return h.fragment, nil
 }
-func (h *host) Preflight(context.Context) error { return h.result("preflight") }
-func (h *host) Existing() error                 { return h.result("existing") }
+func (h *host) Preflight(context.Context) error {
+	if h.preflight != nil {
+		h.calls = append(h.calls, "preflight")
+		return h.preflight
+	}
+	return h.result("preflight")
+}
+func (h *host) Existing() error { return h.result("existing") }
 func (h *host) Manufacture(context.Context) error {
 	if err := h.result("manufacture"); err != nil {
 		return err
@@ -331,6 +339,11 @@ func TestForeignResourcesAreRefusedBeforeAnyChange(t *testing.T) {
 		{"open state directory", func(h *host) { _ = os.Mkdir(h.layout.State, 0o755); _ = os.Chmod(h.layout.State, 0o755) }, ErrConflict},
 		{"invalid retained configuration", func(h *host) { _ = os.Mkdir(h.layout.State, 0o700); h.fail["existing"] = true }, ErrExisting},
 		{"docker missing", func(h *host) { h.fail["preflight"] = true }, ErrDocker},
+		{"engine unreachable", func(h *host) { h.preflight = workload.ErrEngineUnavailable }, workload.ErrEngineUnavailable},
+		{"engine call failed", func(h *host) { h.preflight = workload.ErrEngine }, workload.ErrEngine},
+		{"engine call timed out", func(h *host) { h.preflight = workload.ErrTimeout }, workload.ErrTimeout},
+		{"image pull failed", func(h *host) { h.preflight = workload.ErrImagePull }, workload.ErrImagePull},
+		{"image pull timed out", func(h *host) { h.preflight = workload.ErrImagePullTimeout }, workload.ErrImagePullTimeout},
 		{"systemd unavailable", func(h *host) { h.fail["fragment"] = true }, ErrSystemd},
 	} {
 		t.Run(test.name, func(t *testing.T) {

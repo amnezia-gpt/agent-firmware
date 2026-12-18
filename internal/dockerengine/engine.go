@@ -332,17 +332,36 @@ func (e *Engine) inspectImage(ctx context.Context, reference string) (client.Ima
 	return e.api.ImageInspect(call, reference)
 }
 
+// imagePullTimeout bounds one image download.
+var imagePullTimeout = 3 * time.Minute
+
 func (e *Engine) pullImage(ctx context.Context, reference string) error {
-	pull, stop := context.WithTimeout(ctx, 3*time.Minute)
+	pull, stop := context.WithTimeout(ctx, imagePullTimeout)
 	defer stop()
 	stream, err := e.api.ImagePull(pull, reference, client.ImagePullOptions{
 		Platforms: []ocispec.Platform{e.platform},
 	})
 	if err != nil {
-		return classify(err)
+		return classifyPull(err)
 	}
 	defer stream.Close()
-	return classify(stream.Wait(pull))
+	return classifyPull(stream.Wait(pull))
+}
+
+// classifyPull names a failed download separately from other engine calls, so
+// an unreachable registry or a slow link is not reported as a Docker fault.
+func classifyPull(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, context.Canceled):
+		return context.Canceled
+	case errors.Is(err, context.DeadlineExceeded):
+		return workload.ErrImagePullTimeout
+	case client.IsErrConnectionFailed(err):
+		return workload.ErrEngineUnavailable
+	}
+	return workload.ErrImagePull
 }
 
 func validEffectiveUser(user string) bool {

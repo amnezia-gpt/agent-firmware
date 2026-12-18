@@ -167,7 +167,37 @@ func TestPullErrorIsConsumedClosedAndRedacted(t *testing.T) {
 	}
 	defer e.Close()
 	s := workload.Stack{Specs: []workload.Spec{{Image: "docker.io/amneziavpn/agent-workload-openclaw-codex@sha256:" + strings.Repeat("a", 64)}}}
-	if err := e.Prepare(context.Background(), s); err != workload.ErrEngine {
+	if err := e.Prepare(context.Background(), s); err != workload.ErrImagePull {
+		t.Fatalf("pull error=%v", err)
+	}
+}
+
+func TestPullTimeoutIsReported(t *testing.T) {
+	previous := imagePullTimeout
+	imagePullTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { imagePullTimeout = previous })
+	path := socketServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/_ping" {
+			w.Header().Set("API-Version", "1.52")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == "POST" {
+			w.Write([]byte("{\"status\":\"Downloading\"}\n"))
+			w.(http.Flusher).Flush()
+			<-r.Context().Done()
+			return
+		}
+		w.WriteHeader(404)
+		w.Write([]byte(`{"message":"not found"}`))
+	})
+	e, err := newClient(path, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	s := workload.Stack{Specs: []workload.Spec{{Image: "docker.io/amneziavpn/agent-workload-openclaw-codex@sha256:" + strings.Repeat("a", 64)}}}
+	if err := e.Prepare(context.Background(), s); err != workload.ErrImagePullTimeout {
 		t.Fatalf("pull error=%v", err)
 	}
 }
