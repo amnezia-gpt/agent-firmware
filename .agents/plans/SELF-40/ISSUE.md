@@ -3,7 +3,7 @@
 ## Metadata
 
 - Type: Bug / installer and supervisor diagnostics
-- Status: Validating (implemented and unit-tested; not yet in a release)
+- Status: Validating (implemented and unit-tested; released in firmware v0.12.4)
 - Size / risk: Small / low (error codes only)
 
 ## Problem
@@ -38,4 +38,4 @@ and `internal/supervisor` failed before the change and pass after it;
 `go test ./...`, `go vet ./...`, `CGO_ENABLED=0 go build ./...`, `gofmt -l .`
 and `git diff --check` pass.
 
-Not proven: the codes on a host with a blocked or slow registry.
+Not proven: the codes on a host with a blocked or slow registry (firmware v0.12.4).
